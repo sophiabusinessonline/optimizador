@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimizador de Corte de Melamina</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .content { padding: 40px; }
+        .input-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-group input,
+        .form-group select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            margin-left: 10px;
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+            margin-left: 10px;
+        }
+        .cuts-list {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .cut-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .cut-info { flex: 1; }
+        .cut-name { font-weight: 600; color: #2c3e50; font-size: 1.1em; }
+        .cut-dims { color: #7f8c8d; font-size: 0.9em; margin-top: 5px; }
+        .cut-qty {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin: 0 15px;
+        }
+        .btn-remove {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .results-section {
+            display: none;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .canvas-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+        canvas {
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border-left: 4px solid #c33;
+        }
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border-left: 4px solid #3c3;
+        }
+    
+        .site-footer{
+            margin-top: 25px;
+            padding: 18px 20px;
+            border-top: 1px solid rgba(255,255,255,0.35);
+            color: rgba(255,255,255,0.92);
+            font-size: 0.95em;
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px 18px;
+            align-items:center;
+            justify-content:space-between;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+        }
+        .site-footer a{
+            color: rgba(255,255,255,0.95);
+            text-decoration:none;
+            border-bottom:1px dotted rgba(255,255,255,.55);
+        }
+        .site-footer a:hover{ border-bottom-style: solid; }
+        .site-footer .muted{ color: rgba(255,255,255,0.72); }
+        .footer-links{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
+        .footer-note{ opacity:.95; }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Optimizador de Corte</h1>
+            <p id="sheetInfo">Plancha: <span id="sheetDimText">2440 × 1250 mm</span> | Maximiza el uso de material</p>
+        </div>
+        <div class="content">
+            <div class="input-section">
+
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">📄 Plancha (marca y medida)</h2>
+                <div class="form-grid" style="margin-bottom: 10px;">
+                    <div class="form-group">
+                        <label for="sheetPreset">Seleccione una opción</label>
+                        <select id="sheetPreset" onchange="onSheetPresetChange()">
+                            <option value="vesto_2500_1830">Arauco / Vesto — 2500 × 1830 mm</option>
+                            <option value="masisa_2500_1830">Masisa — 2500 × 1830 mm</option>
+                            <option value="masisa_2500_2140">Masisa — 2500 × 2140 mm</option>
+                            <option value="pelikano_2440_2150">Pelícano — 2440 × 2150 mm</option>
+                            <option value="otros">Otros (ingresar medidas)</option>
+</select>
+                    </div>
+                    <div class="form-group" id="customSheetLargoGroup" style="display:none;">
+                        <label for="sheetLargo">Largo (mm)</label>
+                        <input type="number" id="sheetLargo" placeholder="Ej: 2500" min="1" max="5000">
+                    </div>
+                    <div class="form-group" id="customSheetAnchoGroup" style="display:none;">
+                        <label for="sheetAncho">Ancho (mm)</label>
+                        <input type="number" id="sheetAncho" placeholder="Ej: 1830" min="1" max="5000">
+                    </div>
+                </div>
+                <div id="customSheetHint" style="display:none; color:#7f8c8d; font-size:0.9em; margin-bottom: 20px;">
+                    Ingrese las medidas en milímetros (mm) y se aplicarán automáticamente.
+                </div>
+
+                <hr style="border:none; border-top:1px solid #e0e0e0; margin: 10px 0 25px 0;">
+
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">📐 Agregar Corte</h2>
+                <div id="alert" class="alert"></div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="largo">Largo (mm)</label>
+                        <input type="number" id="largo" placeholder="Ej: 1200" min="1" max="2440">
+                    </div>
+                    <div class="form-group">
+                        <label for="ancho">Ancho (mm)</label>
+                        <input type="number" id="ancho" placeholder="Ej: 600" min="1" max="1250">
+                    </div>
+                    <div class="form-group">
+                        <label for="cantidad">Cantidad</label>
+                        <input type="number" id="cantidad" placeholder="Ej: 2" min="1" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="descripcion">Descripción</label>
+                        <input type="text" id="descripcion" placeholder="Ej: Puerta">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="agregarCorte()">➕ Agregar a la lista</button>
+                    <button class="btn btn-success" onclick="calcularOptimizacion()">📊 Calcular Optimización</button>
+                    <button class="btn btn-danger" onclick="limpiarTodo()">🗑️ Limpiar Todo</button>
+                </div>
+                <div class="cuts-list" id="cutsList">
+                    <p style="color: #95a5a6; text-align: center; padding: 20px;">
+                        No hay cortes agregados. Use el formulario superior para agregar piezas.
+                    </p>
+                </div>
+            </div>
+            <div class="results-section" id="resultsSection">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">📈 Resultados de la Optimización</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statSheets">0</div>
+                        <div class="stat-label">Planchas Necesarias</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statEfficiency">0%</div>
+                        <div class="stat-label">Eficiencia de Uso</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statWaste">0</div>
+                        <div class="stat-label">Desperdicio (m²)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statTotal">0</div>
+                        <div class="stat-label">Total de Piezas</div>
+                    </div>
+                </div>
+                <div class="canvas-container">
+                    <canvas id="cuttingCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <footer class="site-footer" role="contentinfo">
+            <div class="footer-links">
+                <a href="acerca.html">Acerca de</a>
+                <span class="muted" aria-hidden="true">·</span>
+                <a href="privacidad.html">Privacidad</a>
+                <span class="muted" aria-hidden="true">·</span>
+                <a href="contacto.html">Contacto</a>
+            </div>
+            <div class="footer-note">© 2026 Optimizador de cortes — Melamina</div>
+        </footer>
+
+<script>
+        let SHEET_WIDTH = 2440;
+        let SHEET_HEIGHT = 1250;
+        // La escala se calcula dinámicamente para que el dibujo se vea bien en pantalla.
+
+        
+        let cortes = [];
+        let colores = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B739', '#52B788'];
+
+        // Presets de planchas (Largo × Ancho) en milímetros
+        const SHEET_PRESETS = {
+            "vesto_2500_1830":    { label: "Arauco / Vesto", largo: 2500, ancho: 1830 },
+            "masisa_2500_1830":   { label: "Masisa",         largo: 2500, ancho: 1830 },
+            "masisa_2500_2140":   { label: "Masisa",         largo: 2500, ancho: 2140 },
+            "pelikano_2440_2150": { label: "Pelícano",       largo: 2440, ancho: 2150 }
+        };
+
+        function fmtDim(largo, ancho) {
+            return `${largo} × ${ancho} mm`;
+        }
+
+        function actualizarUIPlancha() {
+            const dimText = document.getElementById('sheetDimText');
+            if (dimText) dimText.textContent = fmtDim(SHEET_WIDTH, SHEET_HEIGHT);
+
+            // Actualiza límites del formulario de cortes (permitimos el máximo de cualquiera de los dos lados,
+            // porque una pieza puede entrar rotada).
+            const maxDim = Math.max(SHEET_WIDTH, SHEET_HEIGHT);
+            const largoInput = document.getElementById('largo');
+            const anchoInput = document.getElementById('ancho');
+            if (largoInput) largoInput.max = maxDim;
+            if (anchoInput) anchoInput.max = maxDim;
+
+            // Si ya hay resultados mostrados, ocultarlos porque el layout/cálculo depende del tamaño de plancha
+            document.getElementById('resultsSection').style.display = 'none';
+
+            // Valida cortes existentes (si alguno no cabe ni rotando, avisa)
+            const invalids = cortes.filter(c => !cabeEnPlancha(c.largo, c.ancho));
+            if (invalids.length > 0) {
+                showAlert(`Atención: ${invalids.length} corte(s) no caben en la plancha seleccionada (ni rotando).`, 'error');
+            }
+        }
+
+        function cabeEnPlancha(largoPieza, anchoPieza) {
+            const normal = (largoPieza <= SHEET_WIDTH && anchoPieza <= SHEET_HEIGHT);
+            const rotado = (largoPieza <= SHEET_HEIGHT && anchoPieza <= SHEET_WIDTH);
+            return normal || rotado;
+        }
+
+        function setPlancha(largo, ancho) {
+            if (!largo || !ancho || largo <= 0 || ancho <= 0) {
+                showAlert('Medidas de plancha inválidas', 'error');
+                return;
+            }
+            SHEET_WIDTH = parseInt(largo);
+            SHEET_HEIGHT = parseInt(ancho);
+            localStorage.setItem('sheetSize', JSON.stringify({ largo: SHEET_WIDTH, ancho: SHEET_HEIGHT }));
+            actualizarUIPlancha();
+        }
+
+        function onSheetPresetChange() {
+            const presetSel = document.getElementById('sheetPreset');
+            let value = presetSel.value;
+            // Fallback si el usuario tenía guardado un preset antiguo
+            if (value !== 'otros' && !SHEET_PRESETS[value]) {
+                value = 'vesto_2500_1830';
+                presetSel.value = value;
+            }
+
+            const customLG = document.getElementById('customSheetLargoGroup');
+            const customAG = document.getElementById('customSheetAnchoGroup');
+            const hint = document.getElementById('customSheetHint');
+
+            const isCustom = (value === 'otros');
+            customLG.style.display = isCustom ? 'flex' : 'none';
+            customAG.style.display = isCustom ? 'flex' : 'none';
+            hint.style.display = isCustom ? 'block' : 'none';
+
+            localStorage.setItem('sheetPreset', value);
+
+            if (!isCustom) {
+                const p = SHEET_PRESETS[value];
+                if (p) setPlancha(p.largo, p.ancho);
+            } else {
+                // Si ya existe tamaño custom guardado, lo aplica
+                const saved = localStorage.getItem('sheetSizeCustom');
+                if (saved) {
+                    try {
+                        const s = JSON.parse(saved);
+                        document.getElementById('sheetLargo').value = s.largo || '';
+                        document.getElementById('sheetAncho').value = s.ancho || '';
+                        if (s.largo && s.ancho) setPlancha(s.largo, s.ancho);
+                    } catch (e) {}
+                }
+            }
+        }
+
+        function onCustomSheetInput() {
+            const largo = parseInt(document.getElementById('sheetLargo').value);
+            const ancho = parseInt(document.getElementById('sheetAncho').value);
+            if (largo > 0 && ancho > 0) {
+                localStorage.setItem('sheetSizeCustom', JSON.stringify({ largo, ancho }));
+                setPlancha(largo, ancho);
+            }
+        }
+
+        function initPlancha() {
+            const preset = localStorage.getItem('sheetPreset') || 'vesto_2500_1830';
+            const presetSel = document.getElementById('sheetPreset');
+            if (presetSel) presetSel.value = preset;
+
+            // Hook inputs custom
+            const largoIn = document.getElementById('sheetLargo');
+            const anchoIn = document.getElementById('sheetAncho');
+            if (largoIn) largoIn.addEventListener('input', onCustomSheetInput);
+            if (anchoIn) anchoIn.addEventListener('input', onCustomSheetInput);
+
+            // Aplica
+            onSheetPresetChange();
+
+            // Si no hay preset guardado, mantener el default pero actualizar UI
+            actualizarUIPlancha();
+        }
+
+        
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = 'alert alert-' + type;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 3000);
+        }
+        
+        function agregarCorte() {
+            const largo = parseInt(document.getElementById('largo').value);
+            const ancho = parseInt(document.getElementById('ancho').value);
+            const cantidad = parseInt(document.getElementById('cantidad').value);
+            const descripcion = document.getElementById('descripcion').value || 'Pieza';
+            
+            if (!largo || !ancho || !cantidad || largo <= 0 || ancho <= 0) {
+                showAlert('Por favor ingrese valores válidos', 'error');
+                return;
+            }
+            
+            if (largo > SHEET_WIDTH || ancho > SHEET_HEIGHT) {
+                if (largo <= SHEET_HEIGHT && ancho <= SHEET_WIDTH) {
+                    // Rotar es válido
+                } else {
+                    showAlert('La pieza es demasiado grande para la plancha', 'error');
+                    return;
+                }
+            }
+            
+            cortes.push({
+                largo: largo,
+                ancho: ancho,
+                cantidad: cantidad,
+                descripcion: descripcion,
+                id: Date.now()
+            });
+            
+            actualizarLista();
+            limpiarFormulario();
+            showAlert('Corte agregado correctamente', 'success');
+        }
+        
+        function limpiarFormulario() {
+            document.getElementById('largo').value = '';
+            document.getElementById('ancho').value = '';
+            document.getElementById('cantidad').value = '1';
+            document.getElementById('descripcion').value = '';
+        }
+        
+        function actualizarLista() {
+            const container = document.getElementById('cutsList');
+            if (cortes.length === 0) {
+                container.innerHTML = '<p style="color: #95a5a6; text-align: center; padding: 20px;">No hay cortes agregados.</p>';
+                return;
+            }
+            let html = '';
+            cortes.forEach((corte, index) => {
+                html += `<div class="cut-item">
+                    <div class="cut-info">
+                        <div class="cut-name">${corte.descripcion}</div>
+                        <div class="cut-dims">${corte.largo} × ${corte.ancho} mm</div>
+                    </div>
+                    <div class="cut-qty">×${corte.cantidad}</div>
+                    <button class="btn-remove" onclick="eliminarCorte(${index})">✕</button>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+        
+        function eliminarCorte(index) {
+            cortes.splice(index, 1);
+            actualizarLista();
+        }
+        
+        function limpiarTodo() {
+            cortes = [];
+            actualizarLista();
+            document.getElementById('resultsSection').style.display = 'none';
+        }
+        
+        class GuillotineNode {
+            constructor(x, y, width, height) {
+                this.x = x;
+                this.y = y;
+                this.width = width;
+                this.height = height;
+                this.used = false;
+                this.right = null;
+                this.down = null;
+            }
+        }
+        
+        function findNode(root, width, height) {
+            if (root.used) {
+                const rightNode = root.right ? findNode(root.right, width, height) : null;
+                if (rightNode) return rightNode;
+                return root.down ? findNode(root.down, width, height) : null;
+            } else if (width <= root.width && height <= root.height) {
+                return root;
+            }
+            return null;
+        }
+        
+        function splitNode(node, width, height) {
+            node.used = true;
+            node.right = new GuillotineNode(node.x + width, node.y, node.width - width, height);
+            node.down = new GuillotineNode(node.x, node.y + height, node.width, node.height - height);
+        }
+        
+        function calcularOptimizacion() {
+            if (cortes.length === 0) {
+                showAlert('Agregue cortes primero', 'error');
+                return;
+            }
+            
+            let piezas = [];
+            cortes.forEach(c => {
+                for (let i = 0; i < c.cantidad; i++) {
+                    piezas.push({
+                        width: c.largo,
+                        height: c.ancho,
+                        label: c.descripcion,
+                        color: colores[piezas.length % colores.length]
+                    });
+                }
+            });
+            
+            piezas.sort((a, b) => (b.width * b.height) - (a.width * a.height));
+            
+            let sheets = [];
+            let placements = [];
+            
+            piezas.forEach(pieza => {
+                let placed = false;
+                for (let i = 0; i < sheets.length; i++) {
+                    const node = findNode(sheets[i], pieza.width, pieza.height);
+                    if (node) {
+                        splitNode(node, pieza.width, pieza.height);
+                        placements.push({
+                            sheet: i,
+                            x: node.x,
+                            y: node.y,
+                            width: pieza.width,
+                            height: pieza.height,
+                            label: pieza.label,
+                            color: pieza.color
+                        });
+                        placed = true;
+                        break;
+                    }
+                }
+                
+                if (!placed) {
+                    const newRoot = new GuillotineNode(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+                    sheets.push(newRoot);
+                    const node = findNode(newRoot, pieza.width, pieza.height);
+                    if (node) {
+                        splitNode(node, pieza.width, pieza.height);
+                        placements.push({
+                            sheet: sheets.length - 1,
+                            x: node.x,
+                            y: node.y,
+                            width: pieza.width,
+                            height: pieza.height,
+                            label: pieza.label,
+                            color: pieza.color
+                        });
+                    }
+                }
+            });
+            
+            mostrarResultados(sheets.length, placements);
+        }
+        
+        function mostrarResultados(numSheets, placements) {
+            const usedArea = placements.reduce((sum, p) => sum + (p.width * p.height), 0);
+            const totalArea = numSheets * SHEET_WIDTH * SHEET_HEIGHT;
+            const efficiency = ((usedArea / totalArea) * 100).toFixed(1);
+            const waste = ((totalArea - usedArea) / 1000000).toFixed(3);
+            
+            document.getElementById('statSheets').textContent = numSheets;
+            document.getElementById('statEfficiency').textContent = efficiency + '%';
+            document.getElementById('statWaste').textContent = waste;
+            document.getElementById('statTotal').textContent = placements.length;
+            
+            document.getElementById('resultsSection').style.display = 'block';
+            dibujarPlanchas(numSheets, placements);
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+
+        function getScaleForSheet() {
+            // Ajusta para que cada plancha se vea bien en pantalla
+            const maxSheetWpx = 420; // ancho máximo por plancha en el canvas
+            const maxSheetHpx = 320; // alto máximo por plancha en el canvas
+            const scale = Math.min(maxSheetWpx / SHEET_WIDTH, maxSheetHpx / SHEET_HEIGHT);
+            return Math.max(Math.min(scale, 0.45), 0.06);
+        }
+
+        function dibujarPlanchas(numSheets, placements) {
+            const canvas = document.getElementById('cuttingCanvas');
+            const cols = Math.min(2, numSheets);
+            const rows = Math.ceil(numSheets / cols);
+            
+            const margin = 40;
+            const scale = getScaleForSheet();
+            const sheetW = SHEET_WIDTH * scale;
+            const sheetH = SHEET_HEIGHT * scale;
+            
+            canvas.width = cols * (sheetW + margin) + margin;
+            canvas.height = rows * (sheetH + margin) + margin + 50;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f5f5f5';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < numSheets; i++) {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const offsetX = margin + col * (sheetW + margin);
+                const offsetY = margin + row * (sheetH + margin);
+                
+                ctx.fillStyle = '#e0e0e0';
+                ctx.fillRect(offsetX, offsetY, sheetW, sheetH);
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(offsetX, offsetY, sheetW, sheetH);
+                
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(`Plancha ${i + 1}`, offsetX, offsetY - 10);
+                
+                const sheetPlacements = placements.filter(p => p.sheet === i);
+                sheetPlacements.forEach(p => {
+                    const x = offsetX + p.x * scale;
+                    const y = offsetY + p.y * scale;
+                    const w = p.width * scale;
+                    const h = p.height * scale;
+                    
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(x, y, w, h);
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x, y, w, h);
+                    
+                    if (w > 40 && h > 20) {
+                        ctx.fillStyle = '#fff';
+                        ctx.font = 'bold 10px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(p.label, x + w/2, y + h/2);
+                        ctx.font = '9px Arial';
+                        ctx.fillText(`${p.width}×${p.height}`, x + w/2, y + h/2 + 12);
+                    }
+                });
+                
+                ctx.fillStyle = '#666';
+                ctx.font = '11px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${SHEET_WIDTH} mm`, offsetX + sheetW/2, offsetY + sheetH + 15);
+                ctx.save();
+                ctx.translate(offsetX - 15, offsetY + sheetH/2);
+                ctx.rotate(-Math.PI/2);
+                ctx.fillText(`${SHEET_HEIGHT} mm`, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        // Inicializa selector de plancha al cargar
+        window.addEventListener('DOMContentLoaded', initPlancha);
+    </script>
+</body>
+</html>
